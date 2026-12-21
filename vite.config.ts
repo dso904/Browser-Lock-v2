@@ -1,37 +1,28 @@
-import { defineConfig } from 'vite'
+﻿import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
-import { resolve } from 'path'
+import { resolve } from 'node:path'
 
-// Chrome Extension Vite Configuration
+const root = import.meta.dirname
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react()],
   build: {
     outDir: 'dist',
+    target: 'chrome120',
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
-        popup: resolve(__dirname, 'popup.html'),
-        options: resolve(__dirname, 'options.html'),
-        lockscreen: resolve(__dirname, 'lockscreen.html'),
-        background: resolve(__dirname, 'src/background/index.ts'),
+        popup: resolve(root, 'popup.html'),
+        options: resolve(root, 'options.html'),
+        lockscreen: resolve(root, 'lockscreen.html'),
+        background: resolve(root, 'src/background/index.ts'),
       },
       output: {
-        entryFileNames: (chunkInfo) => {
-          // Keep background script at root level
-          if (chunkInfo.name === 'background') {
-            return 'background.js'
-          }
-          return 'assets/[name]-[hash].js'
-        },
+        entryFileNames: chunkInfo => chunkInfo.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js',
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash].[ext]',
       },
     },
   },
-  resolve: {
-    alias: {
-      '@': resolve(__dirname, 'src'),
-    },
-  },
+  resolve: { alias: { '@': resolve(root, 'src') } },
 })

@@ -1,10 +1,5 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import OptionsPage from './OptionsPage'
-import '../styles/index.css'
+import { createRoot } from 'react-dom/client';
+import Options from './Options';
+import '../styles.css';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-        <OptionsPage />
-    </React.StrictMode>,
-)
+createRoot(document.getElementById('root')!).render(<Options />);

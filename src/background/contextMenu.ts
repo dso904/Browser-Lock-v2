@@ -1,61 +1,20 @@
-// ============================================
-// Browser Lock - Context Menu
-// ============================================
-// Adds right-click menu item to lock the browser.
-//
-// MV3 COMPLIANCE: Listener registration is separated from menu creation.
-// - registerContextMenuListener() — synchronous, called at top level
-// - createContextMenuItems() — async, called in bootstrap
-
-import { LockManager } from './lockManager';
+import { dispatch } from './state.ts';
+import { lock } from './lockManager.ts';
 
 const MENU_ID = 'browserlock-lock-now';
 
-/**
- * Register the context menu click listener (SYNCHRONOUS).
- * Must be called at the top level of the SW script.
- */
-export function registerContextMenuListener(): void {
-    chrome.contextMenus.onClicked.addListener(handleMenuClick);
-    console.log('[ContextMenu] Click listener registered');
+export function registerContextMenu(): void {
+    chrome.contextMenus.onClicked.addListener((info, tab) => {
+        if (info.menuItemId === MENU_ID && !tab?.incognito) dispatch(() => lock('manual'));
+    });
 }
 
-/**
- * Create context menu items (ASYNC).
- * Called during bootstrap after listeners are registered.
- */
-export async function createContextMenuItems(): Promise<void> {
-    console.log('[ContextMenu] Creating menu items...');
-
-    try {
-        await chrome.contextMenus.removeAll();
-
-        chrome.contextMenus.create({
-            id: MENU_ID,
-            title: '🔒 Lock Browser',
-            contexts: ['all'],
+export async function createContextMenu(): Promise<void> {
+    await chrome.contextMenus.removeAll();
+    await new Promise<void>((resolve, reject) => {
+        chrome.contextMenus.create({ id: MENU_ID, title: 'Lock Browser', contexts: ['all'] }, () => {
+            if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+            else resolve();
         });
-
-        console.log('[ContextMenu] Menu items created');
-    } catch (error) {
-        console.error('[ContextMenu] Menu creation failed:', error);
-    }
+    });
 }
-
-/**
- * Handle context menu clicks
- */
-async function handleMenuClick(
-    info: chrome.contextMenus.OnClickData,
-    _tab?: chrome.tabs.Tab
-): Promise<void> {
-    if (info.menuItemId === MENU_ID) {
-        console.log('[ContextMenu] Lock menu clicked');
-        await LockManager.lock('manual');
-    }
-}
-
-export const ContextMenu = {
-    registerListener: registerContextMenuListener,
-    createMenuItems: createContextMenuItems,
-};

@@ -9,10 +9,10 @@ export interface Settings {
     // Master toggle
     active: boolean;
 
-    // Password (SHA-256 hashed)
+    // Versioned password verifier
     passwordHash: string | null;
 
-    // Recovery code (SHA-256 hashed)
+    // Versioned recovery verifier
     recoveryCodeHash: string | null;
 
     // Idle lock settings
@@ -25,7 +25,6 @@ export interface Settings {
     // Auto lock on browser start
     autoLock: {
         active: boolean;
-        runInBackground: boolean;
         startState: 'new_tab' | 'restore' | 'url';
         startUrl: string;
     };
@@ -43,7 +42,6 @@ export interface Settings {
         clearHistory: boolean;
         clearOptions: {
             cookies: boolean;
-            passwords: boolean;
             downloads: boolean;
             formData: boolean;
             history: boolean;
@@ -55,18 +53,13 @@ export interface Settings {
 }
 
 /**
- * Session state stored in chrome.storage.session (per profile)
+ * Durable lock state stored in chrome.storage.local (per profile)
  */
 export interface LockState {
     locked: boolean;
     lockedAt: number | null; // timestamp
     failedAttempts: number;
     hardLockedUntil: number | null; // timestamp for quarantine
-    popup: {
-        windowId: number | null;
-        tabId: number | null;
-    } | null;
-    openAfter: string[]; // URLs to open after unlock
 }
 
 /**
@@ -83,7 +76,6 @@ export const DEFAULT_SETTINGS: Settings = {
     },
     autoLock: {
         active: false,
-        runInBackground: false,
         startState: 'new_tab',
         startUrl: '',
     },
@@ -97,7 +89,6 @@ export const DEFAULT_SETTINGS: Settings = {
         clearHistory: false,
         clearOptions: {
             cookies: false,
-            passwords: false,
             downloads: false,
             formData: false,
             history: false,
@@ -114,6 +105,13 @@ export const DEFAULT_LOCK_STATE: LockState = {
     lockedAt: null,
     failedAttempts: 0,
     hardLockedUntil: null,
-    popup: null,
-    openAfter: [],
+};
+
+export type SettingsPatch = Partial<Omit<Settings, 'idleMode' | 'autoLock' | 'shortcutLock' | 'quarantineMode'>> & {
+    idleMode?: Partial<Settings['idleMode']>;
+    autoLock?: Partial<Settings['autoLock']>;
+    shortcutLock?: Partial<Settings['shortcutLock']>;
+    quarantineMode?: Partial<Omit<Settings['quarantineMode'], 'clearOptions'>> & {
+        clearOptions?: Partial<Settings['quarantineMode']['clearOptions']>;
+    };
 };
